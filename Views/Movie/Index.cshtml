@@ -1,0 +1,55 @@
+@model IEnumerable<AspCoreFirstApp.Models.Movie>
+
+<h2>Liste des Films</h2>
+<p><a asp-action="Create" class="btn btn-primary">Ajouter un film</a></p>
+
+<table class="table table-striped">
+    <thead>
+        <tr>
+            <th>
+                <a asp-action="Index" asp-route-sortOrder="@ViewBag.NameSortParam" asp-route-page="@ViewBag.CurrentPage">
+                    Titre
+                </a>
+            </th>
+            <th>
+                <a asp-action="Index" asp-route-sortOrder="@ViewBag.GenreSortParam" asp-route-page="@ViewBag.CurrentPage">
+                    Genre
+                </a>
+            </th>
+            <th>Actions</th>
+        </tr>
+    </thead>
+    <tbody>
+        @foreach (var item in Model)
+        {
+            <tr>
+                <td>@item.Name</td>
+                <td>@(item.Genre?.Name ?? "Aucun")</td>
+                <td>
+                    <a asp-action="Details" asp-route-id="@item.Id" class="btn btn-sm btn-info">Détails</a>
+                    <a asp-action="Edit" asp-route-id="@item.Id" class="btn btn-sm btn-warning">Modifier</a>
+                    <a asp-action="Delete" asp-route-id="@item.Id" class="btn btn-sm btn-danger">Supprimer</a>
+                </td>
+            </tr>
+        }
+    </tbody>
+</table>
+
+<!-- Navigation Pagination -->
+<nav>
+    <ul class="pagination">
+        <li class="page-item @(ViewBag.CurrentPage <= 1 ? "disabled" : "")">
+            <a class="page-link" asp-action="Index"
+               asp-route-page="@(ViewBag.CurrentPage - 1)"
+               asp-route-sortOrder="@ViewBag.CurrentSort">Précédent</a>
+        </li>
+        <li class="page-item disabled">
+            <span class="page-link">Page @ViewBag.CurrentPage / @ViewBag.TotalPages</span>
+        </li>
+        <li class="page-item @(ViewBag.CurrentPage >= ViewBag.TotalPages ? "disabled" : "")">
+            <a class="page-link" asp-action="Index"
+               asp-route-page="@(ViewBag.CurrentPage + 1)"
+               asp-route-sortOrder="@ViewBag.CurrentSort">Suivant</a>
+        </li>
+    </ul>
+</nav>

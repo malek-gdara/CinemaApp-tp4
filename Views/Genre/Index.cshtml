@@ -1,0 +1,22 @@
+@model IEnumerable<AspCoreFirstApp.Models.Genre>
+
+<h2>Liste des Genres</h2>
+<p><a asp-action="Create" class="btn btn-primary">Créer un Genre</a></p>
+
+<table class="table table-striped">
+    <thead>
+        <tr>
+            <th>Id</th>
+            <th>Nom</th>
+        </tr>
+    </thead>
+    <tbody>
+        @foreach (var item in Model)
+        {
+            <tr>
+                <td>@item.Id</td>
+                <td>@item.Name</td>
+            </tr>
+        }
+    </tbody>
+</table>

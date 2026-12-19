@@ -1,0 +1,17 @@
+bin/
+obj/
+out/
+
+*.db
+*.db-shm
+*.db-wal
+
+.vscode/
+.vs/
+.idea/
+*.user
+*.suo
+
+appsettings.Development.json
+.env
+secrets.json

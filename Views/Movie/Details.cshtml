@@ -1,0 +1,107 @@
+@model AspCoreFirstApp.Models.ViewModels.MovieDetailsViewModel
+
+<h2>Détails du Film : @Model.Movie.Name</h2>
+
+@if (TempData["Error"] != null)
+{
+    <div class="alert alert-danger">@TempData["Error"]</div>
+}
+
+<div class="card p-3 mb-4">
+    <dl class="row mb-2">
+        <dt class="col-sm-2">Id</dt>
+        <dd class="col-sm-10">@Model.Movie.Id</dd>
+
+        <dt class="col-sm-2">Titre</dt>
+        <dd class="col-sm-10">@Model.Movie.Name</dd>
+
+        <dt class="col-sm-2">Genre</dt>
+        <dd class="col-sm-10">@(Model.Movie.Genre?.Name ?? "Aucun")</dd>
+
+        <dt class="col-sm-2">Note moyenne</dt>
+        <dd class="col-sm-10">
+            @(Model.Reviews.Count > 0 ? $"{Model.AverageRating} / 5 ({Model.Reviews.Count} avis)" : "Aucun avis pour le moment")
+        </dd>
+
+        <dt class="col-sm-2">Disponibilité</dt>
+        <dd class="col-sm-10">
+            @if (Model.Movie.IsAvailable)
+            {
+                <span class="badge bg-success">Disponible</span>
+            }
+            else
+            {
+                <span class="badge bg-danger">Déjà loué</span>
+            }
+        </dd>
+    </dl>
+
+    @if (Model.Movie.IsAvailable)
+    {
+        <form asp-action="Rent" method="post" class="d-flex gap-2 align-items-center mb-3">
+            <input type="hidden" name="movieId" value="@Model.Movie.Id" />
+            <label class="fw-bold">Client :</label>
+            <select name="customerId" asp-items="Model.Customers" class="form-select w-auto"></select>
+            <button type="submit" class="btn btn-primary">Louer</button>
+        </form>
+    }
+
+    <div>
+        <a asp-action="Edit" asp-route-id="@Model.Movie.Id" class="btn btn-warning">Modifier</a>
+        <a asp-action="Index" class="btn btn-secondary">Retour</a>
+    </div>
+</div>
+
+<hr />
+<h4>Donner un avis (MongoDB)</h4>
+<form asp-action="AddReview" method="post" class="mb-4">
+    <input type="hidden" name="movieId" value="@Model.Movie.Id" />
+    <div class="row g-2 mb-2">
+        <div class="col-md-4">
+            <input type="text" name="author" class="form-control" placeholder="Votre nom" required />
+        </div>
+        <div class="col-md-2">
+            <select name="rating" class="form-select">
+                <option value="5">5 / 5</option>
+                <option value="4">4 / 5</option>
+                <option value="3">3 / 5</option>
+                <option value="2">2 / 5</option>
+                <option value="1">1 / 5</option>
+            </select>
+        </div>
+        <div class="col-md-4">
+            <input type="text" name="tags" class="form-control" placeholder="Étiquettes (ex: culte, visuel)" />
+        </div>
+        <div class="col-md-2">
+            <input type="text" name="language" class="form-control" placeholder="Langue (FR/EN)" />
+        </div>
+    </div>
+    <div class="mb-2">
+        <textarea name="comment" class="form-control" rows="2" placeholder="Votre commentaire..."></textarea>
+    </div>
+    <div class="form-check mb-2">
+        <input class="form-check-input" type="checkbox" name="isSpoiler" value="true" id="spoilerCheck" />
+        <label class="form-check-label" for="spoilerCheck">Contient un spoiler</label>
+    </div>
+    <button type="submit" class="btn btn-success">Publier l'avis</button>
+</form>
+
+<h4>Avis des spectateurs (@Model.Reviews.Count)</h4>
+@foreach (var r in Model.Reviews)
+{
+    <div class="border rounded p-2 mb-2">
+        <strong>@r.Author</strong> — Note : <strong>@r.Rating / 5</strong>
+        @if (r.IsSpoiler) { <span class="badge bg-warning text-dark">Spoiler</span> }
+        @if (!string.IsNullOrEmpty(r.Language)) { <span class="badge bg-secondary">@r.Language</span> }
+        <p class="mb-1">@r.Comment</p>
+        @if (r.Tags.Any())
+        {
+            <div>
+                @foreach (var tag in r.Tags)
+                {
+                    <span class="badge bg-info text-dark me-1">#@tag</span>
+                }
+            </div>
+        }
+    </div>
+}

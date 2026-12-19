@@ -1,0 +1,14 @@
+@model AspCoreFirstApp.Models.MovieCustomerViewModel
+
+<h2>Film : @Model.Movie?.Name</h2>
+
+<h4>Liste des clients ayant réservé ce film :</h4>
+<ul>
+    @if (Model.Customers != null)
+    {
+        foreach (var customer in Model.Customers)
+        {
+            <li>@customer.Name</li>
+        }
+    }
+</ul>
