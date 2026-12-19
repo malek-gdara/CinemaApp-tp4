@@ -1,34 +1,26 @@
-using MongoDB.Driver;
 using AspCoreFirstApp.Models;
+using AspCoreFirstApp.Repositories;
 
-namespace AspCoreFirstApp.Services
+namespace AspCoreFirstApp.Services;
+
+public class ReviewService
 {
-    public class ReviewService
+    private readonly IReviewRepository _reviewRepository;
+
+    public ReviewService(IReviewRepository reviewRepository)
     {
-        private readonly IMongoCollection<Review> _reviews;
+        _reviewRepository = reviewRepository;
+    }
 
-        public ReviewService(IConfiguration config)
-        {
-            var client = new MongoClient(config["MongoSettings:ConnectionString"]);
-            var database = client.GetDatabase(config["MongoSettings:DatabaseName"]);
-            _reviews = database.GetCollection<Review>(config["MongoSettings:CollectionName"]);
-        }
+    public async Task<List<Review>> GetReviewsByMovieIdAsync(int movieId)
+        => await _reviewRepository.GetByMovieIdAsync(movieId);
 
-        // 1. Récupérer tous les avis d'un film
-        public async Task<List<Review>> GetReviewsByMovieIdAsync(int movieId)
-            => await _reviews.Find(r => r.MovieId == movieId)
-                             .SortByDescending(r => r.CreatedAt)
-                             .ToListAsync();
+    public async Task AddReviewAsync(Review review)
+        => await _reviewRepository.AddAsync(review);
 
-        // 2. Insérer un avis
-        public async Task AddReviewAsync(Review review)
-            => await _reviews.InsertOneAsync(review);
-
-        // 3. Calculer la moyenne des avis (ratings)
-        public async Task<double> GetAverageRatingAsync(int movieId)
-        {
-            var reviews = await GetReviewsByMovieIdAsync(movieId);
-            return reviews.Count == 0 ? 0 : Math.Round(reviews.Average(r => r.Rating), 1);
-        }
+    public async Task<double> GetAverageRatingAsync(int movieId)
+    {
+        var reviews = await _reviewRepository.GetByMovieIdAsync(movieId);
+        return reviews.Count == 0 ? 0 : Math.Round(reviews.Average(r => r.Rating), 1);
     }
 }
