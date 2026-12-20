@@ -6,6 +6,7 @@ using AspCoreFirstApp.Models;
 using AspCoreFirstApp.Models.ViewModels;
 using AspCoreFirstApp.Services;
 
+
 namespace AspCoreFirstApp.Controllers
 {
     public class MovieController : Controller
@@ -14,6 +15,7 @@ namespace AspCoreFirstApp.Controllers
         private readonly RentalDbContext _rentalDb;
         private readonly RentalService _rentalService;
         private readonly ReviewService _reviewService;
+        
 
         // Injection des 2 DbContext et des 2 Services
         public MovieController(
@@ -26,6 +28,7 @@ namespace AspCoreFirstApp.Controllers
             _rentalDb = rentalDb;
             _rentalService = rentalService;
             _reviewService = reviewService;
+          
         }
 
         // 1. INDEX : Liste + Include + Tri dynamique + Pagination
