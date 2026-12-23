@@ -1,0 +1,10 @@
+@page
+@model LogoutModel
+@{
+    ViewData["Title"] = "Déconnexion";
+}
+
+<h1>@ViewData["Title"]</h1>
+<form method="post" asp-area="Identity" asp-page="/Account/Logout">
+    <button type="submit" class="btn btn-outline-danger">Se déconnecter</button>
+</form>
