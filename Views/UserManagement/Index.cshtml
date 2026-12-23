@@ -1,0 +1,24 @@
+@model IEnumerable<AspCoreFirstApp.Models.ViewModels.UserListItemVM>
+@{
+    ViewData["Title"] = "Utilisateurs";
+}
+
+<h2>Liste des utilisateurs</h2>
+
+<table class="table table-striped">
+    <thead>
+        <tr>
+            <th>E-mail</th>
+            <th>Ville</th>
+        </tr>
+    </thead>
+    <tbody>
+        @foreach (var u in Model)
+        {
+            <tr>
+                <td>@u.Email</td>
+                <td>@u.City</td>
+            </tr>
+        }
+    </tbody>
+</table>

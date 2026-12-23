@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using AspCoreFirstApp.Data;
@@ -11,12 +12,15 @@ namespace AspCoreFirstApp.Controllers
 
         public GenreController(ApplicationDbContext db) => _db = db;
 
+        [AllowAnonymous]
         public async Task<IActionResult> Index()
             => View(await _db.Genres.AsNoTracking().ToListAsync());
 
+        [Authorize(Roles = "Admin")]
         public IActionResult Create() => View();
 
         [HttpPost]
+        [Authorize(Roles = "Admin")]
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> Create([Bind("Name")] Genre genre)
         {
