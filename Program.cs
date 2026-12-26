@@ -2,6 +2,7 @@ using Microsoft.EntityFrameworkCore;
 using AspCoreFirstApp.Data;
 using AspCoreFirstApp.Repositories;
 using AspCoreFirstApp.Models;
+using AspCoreFirstApp.Services;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -12,8 +13,6 @@ builder.Services.AddDbContext<ApplicationDbContext>(options =>
     options.UseSqlite(builder.Configuration.GetConnectionString("DefaultConnection")));
 builder.Services.AddDbContext<RentalDbContext>(options =>
     options.UseSqlite(builder.Configuration.GetConnectionString("DefaultConnection2")));
-builder.Services.AddSingleton<AspCoreFirstApp.Services.ReviewService>();
-builder.Services.AddScoped<AspCoreFirstApp.Services.RentalService>();
 // Repositories génériques (chaque entité est liée à son propre DbContext)
 builder.Services.AddScoped<IGenericRepository<Movie>>(sp =>
     new GenericRepository<Movie>(sp.GetRequiredService<ApplicationDbContext>()));
@@ -25,6 +24,16 @@ builder.Services.AddScoped<IGenericRepository<Customer>>(sp =>
 builder.Services.AddScoped<IGenericRepository<Rental>>(sp =>
     new GenericRepository<Rental>(sp.GetRequiredService<RentalDbContext>()));
 builder.Services.AddScoped<IReviewRepository, ReviewRepository>();
+builder.Services.AddScoped<IMovieRepository, MovieRepository>();
+builder.Services.AddScoped<IGenericRepository<MembershipType>>(sp =>
+    new GenericRepository<MembershipType>(sp.GetRequiredService<RentalDbContext>()));
+
+// --- Services ---
+builder.Services.AddScoped<IMovieService, MovieService>();
+builder.Services.AddScoped<IRentalService, RentalService>();
+builder.Services.AddScoped<IGenreService, GenreService>();
+builder.Services.AddScoped<ICustomerService, CustomerService>();
+builder.Services.AddScoped<ReviewService>();
 
 var app = builder.Build();
 

@@ -1,7 +1,5 @@
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Rendering;
-using Microsoft.EntityFrameworkCore;
-using AspCoreFirstApp.Data;
 using AspCoreFirstApp.Models;
 using AspCoreFirstApp.Models.ViewModels;
 using AspCoreFirstApp.Services;
@@ -11,83 +9,69 @@ namespace AspCoreFirstApp.Controllers
 {
     public class MovieController : Controller
     {
-        private readonly ApplicationDbContext _db;
-        private readonly RentalDbContext _rentalDb;
-        private readonly RentalService _rentalService;
+        private readonly IMovieService _movieService;
+        private readonly IGenreService _genreService;
+        private readonly ICustomerService _customerService;
+        private readonly IRentalService _rentalService;
         private readonly ReviewService _reviewService;
-        
 
-        // Injection des 2 DbContext et des 2 Services
         public MovieController(
-            ApplicationDbContext db,
-            RentalDbContext rentalDb,
-            RentalService rentalService,
+            IMovieService movieService,
+            IGenreService genreService,
+            ICustomerService customerService,
+            IRentalService rentalService,
             ReviewService reviewService)
         {
-            _db = db;
-            _rentalDb = rentalDb;
+            _movieService = movieService;
+            _genreService = genreService;
+            _customerService = customerService;
             _rentalService = rentalService;
             _reviewService = reviewService;
-          
         }
 
-        // 1. INDEX : Liste + Include + Tri dynamique + Pagination
+        // 1. INDEX : Liste + Tri dynamique + Pagination
         public async Task<IActionResult> Index(string sortOrder = "name_asc", int page = 1, int pageSize = 5)
         {
             ViewBag.CurrentSort = sortOrder;
             ViewBag.NameSortParam = sortOrder == "name_asc" ? "name_desc" : "name_asc";
             ViewBag.GenreSortParam = sortOrder == "genre_asc" ? "genre_desc" : "genre_asc";
 
-            var query = _db.Movies
-                .Include(m => m.Genre)
-                .AsNoTracking()
-                .AsQueryable();
+            var result = await _movieService.GetPagedAsync(sortOrder, page, pageSize);
 
-            query = sortOrder switch
-            {
-                "name_desc" => query.OrderByDescending(m => m.Name),
-                "genre_asc" => query.OrderBy(m => m.Genre!.Name),
-                "genre_desc" => query.OrderByDescending(m => m.Genre!.Name),
-                _ => query.OrderBy(m => m.Name)
-            };
-
-            int totalItems = await query.CountAsync();
-            int totalPages = (int)Math.Ceiling(totalItems / (double)pageSize);
-            page = Math.Max(1, Math.Min(page, Math.Max(1, totalPages)));
-
-            var movies = await query
-                .Skip((page - 1) * pageSize)
-                .Take(pageSize)
-                .ToListAsync();
-
-            ViewBag.CurrentPage = page;
-            ViewBag.TotalPages = totalPages;
+            ViewBag.CurrentPage = result.Page;
+            ViewBag.TotalPages = result.TotalPages;
             ViewBag.PageSize = pageSize;
 
-            return View(movies);
+            return View(result.Movies);
         }
 
-        // 2. DETAILS : Film (SQL) + Clients (RentalDb) + Avis & Moyenne (MongoDB)
+        // Films disponibles d'un genre (requête n°4, SQL affiché dans la console)
+        public async Task<IActionResult> Disponibles(Guid genreId, int page = 1, int pageSize = 5)
+        {
+            var movies = await _movieService.GetAvailableByGenreAsync(genreId, page, pageSize);
+            ViewBag.CurrentPage = 1;
+            ViewBag.TotalPages = 1;
+            ViewBag.PageSize = pageSize;
+            return View(nameof(Index), movies);
+        }
+
+        // 2. DETAILS : Film + Clients + Avis & Moyenne (MongoDB)
         public async Task<IActionResult> Details(int? id)
         {
             if (id == null) return NotFound();
 
-            var movie = await _db.Movies
-                .Include(m => m.Genre)
-                .AsNoTracking()
-                .FirstOrDefaultAsync(m => m.Id == id);
-
+            var movie = await _movieService.GetDetailsAsync(id.Value);
             if (movie == null) return NotFound();
 
+            var customers = await _customerService.GetAllAsync();
             var vm = new MovieDetailsViewModel
             {
                 Movie = movie,
                 Reviews = await _reviewService.GetReviewsByMovieIdAsync(movie.Id),
                 AverageRating = await _reviewService.GetAverageRatingAsync(movie.Id),
-                Customers = await _rentalDb.Customers
-                    .AsNoTracking()
+                Customers = customers
                     .Select(c => new SelectListItem { Text = c.Name, Value = c.Id.ToString() })
-                    .ToListAsync()
+                    .ToList()
             };
 
             return View(vm);
@@ -128,10 +112,13 @@ namespace AspCoreFirstApp.Controllers
             return RedirectToAction(nameof(Details), new { id = movieId });
         }
 
+        private async Task LoadGenresAsync(Guid? selected = null)
+            => ViewBag.Genres = new SelectList(await _genreService.GetAllAsync(), "Id", "Name", selected);
+
         // 3. CREATE (GET)
-        public IActionResult Create()
+        public async Task<IActionResult> Create()
         {
-            ViewBag.Genres = new SelectList(_db.Genres.AsNoTracking(), "Id", "Name");
+            await LoadGenresAsync();
             return View();
         }
 
@@ -142,13 +129,11 @@ namespace AspCoreFirstApp.Controllers
         {
             if (!ModelState.IsValid)
             {
-                ViewBag.Genres = new SelectList(_db.Genres.AsNoTracking(), "Id", "Name", movie.GenreId);
+                await LoadGenresAsync(movie.GenreId);
                 return View(movie);
             }
 
-            movie.IsAvailable = true; // Positionné à true à la création
-            _db.Movies.Add(movie);
-            await _db.SaveChangesAsync();
+            await _movieService.CreateAsync(movie);
             return RedirectToAction(nameof(Index));
         }
 
@@ -157,10 +142,10 @@ namespace AspCoreFirstApp.Controllers
         {
             if (id == null) return NotFound();
 
-            var movie = await _db.Movies.FindAsync(id);
+            var movie = await _movieService.GetDetailsAsync(id.Value);
             if (movie == null) return NotFound();
 
-            ViewBag.Genres = new SelectList(_db.Genres.AsNoTracking(), "Id", "Name", movie.GenreId);
+            await LoadGenresAsync(movie.GenreId);
             return View(movie);
         }
 
@@ -173,12 +158,11 @@ namespace AspCoreFirstApp.Controllers
 
             if (!ModelState.IsValid)
             {
-                ViewBag.Genres = new SelectList(_db.Genres.AsNoTracking(), "Id", "Name", movie.GenreId);
+                await LoadGenresAsync(movie.GenreId);
                 return View(movie);
             }
 
-            _db.Update(movie);
-            await _db.SaveChangesAsync();
+            await _movieService.UpdateAsync(movie);
             return RedirectToAction(nameof(Index));
         }
 
@@ -187,11 +171,7 @@ namespace AspCoreFirstApp.Controllers
         {
             if (id == null) return NotFound();
 
-            var movie = await _db.Movies
-                .Include(m => m.Genre)
-                .AsNoTracking()
-                .FirstOrDefaultAsync(m => m.Id == id);
-
+            var movie = await _movieService.GetDetailsAsync(id.Value);
             if (movie == null) return NotFound();
             return View(movie);
         }
@@ -201,12 +181,7 @@ namespace AspCoreFirstApp.Controllers
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> DeleteConfirmed(int id)
         {
-            var movie = await _db.Movies.FindAsync(id);
-            if (movie != null)
-            {
-                _db.Movies.Remove(movie);
-                await _db.SaveChangesAsync();
-            }
+            await _movieService.DeleteAsync(id);
             return RedirectToAction(nameof(Index));
         }
     }

@@ -9,5 +9,7 @@ namespace AspCoreFirstApp.Repositories
         Task AddAsync(T entity);
         void Update(T entity);
         void Remove(T entity);
+        IQueryable<T> Query();
+        Task<int> SaveChangesAsync();
     }
 }

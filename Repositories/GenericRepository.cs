@@ -23,6 +23,9 @@ public class GenericRepository<T> : IGenericRepository<T> where T : class
     public async Task<IEnumerable<T>> FindAsync(Expression<Func<T, bool>> predicate)
         => await _dbSet.Where(predicate).ToListAsync();
 
+    public Task<int> SaveChangesAsync()
+        => _context.SaveChangesAsync();
+
     public IQueryable<T> Query()
         => _dbSet.AsQueryable();
 
