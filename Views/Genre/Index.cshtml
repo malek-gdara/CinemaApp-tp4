@@ -1,7 +1,10 @@
 @model IEnumerable<AspCoreFirstApp.Models.Genre>
 
 <h2>Liste des Genres</h2>
-<p><a asp-action="Create" class="btn btn-primary">Créer un Genre</a></p>
+@if (User.IsInRole("Admin"))
+{
+    <p><a asp-action="Create" class="btn btn-primary">Créer un Genre</a></p>
+}
 
 <table class="table table-striped">
     <thead>

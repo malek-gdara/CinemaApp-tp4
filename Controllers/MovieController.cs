@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Rendering;
 using AspCoreFirstApp.Models;
@@ -30,6 +31,7 @@ namespace AspCoreFirstApp.Controllers
         }
 
         // 1. INDEX : Liste + Tri dynamique + Pagination
+        [AllowAnonymous]
         public async Task<IActionResult> Index(string sortOrder = "name_asc", int page = 1, int pageSize = 5)
         {
             ViewBag.CurrentSort = sortOrder;
@@ -46,6 +48,7 @@ namespace AspCoreFirstApp.Controllers
         }
 
         // Films disponibles d'un genre (requête n°4, SQL affiché dans la console)
+        [AllowAnonymous]
         public async Task<IActionResult> Disponibles(Guid genreId, int page = 1, int pageSize = 5)
         {
             var movies = await _movieService.GetAvailableByGenreAsync(genreId, page, pageSize);
@@ -56,6 +59,7 @@ namespace AspCoreFirstApp.Controllers
         }
 
         // 2. DETAILS : Film + Clients + Avis & Moyenne (MongoDB)
+        [AllowAnonymous]
         public async Task<IActionResult> Details(int? id)
         {
             if (id == null) return NotFound();
@@ -79,6 +83,7 @@ namespace AspCoreFirstApp.Controllers
 
         // POST: /Movie/Rent (Location sur 2 bases via RentalService)
         [HttpPost]
+        [Authorize]
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> Rent(int movieId, int customerId)
         {
@@ -116,6 +121,7 @@ namespace AspCoreFirstApp.Controllers
             => ViewBag.Genres = new SelectList(await _genreService.GetAllAsync(), "Id", "Name", selected);
 
         // 3. CREATE (GET)
+        [Authorize(Roles = "Admin")]
         public async Task<IActionResult> Create()
         {
             await LoadGenresAsync();
@@ -124,6 +130,7 @@ namespace AspCoreFirstApp.Controllers
 
         // 4. CREATE (POST)
         [HttpPost]
+        [Authorize(Roles = "Admin")]
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> Create([Bind("Name,GenreId")] Movie movie)
         {
@@ -138,6 +145,7 @@ namespace AspCoreFirstApp.Controllers
         }
 
         // 5. EDIT (GET)
+        [Authorize(Roles = "Admin")]
         public async Task<IActionResult> Edit(int? id)
         {
             if (id == null) return NotFound();
@@ -151,6 +159,7 @@ namespace AspCoreFirstApp.Controllers
 
         // 6. EDIT (POST)
         [HttpPost]
+        [Authorize(Roles = "Admin")]
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> Edit(int id, [Bind("Id,Name,GenreId")] Movie movie)
         {
@@ -167,6 +176,7 @@ namespace AspCoreFirstApp.Controllers
         }
 
         // 7. DELETE (GET) : Page de confirmation
+        [Authorize(Roles = "Admin")]
         public async Task<IActionResult> Delete(int? id)
         {
             if (id == null) return NotFound();
@@ -178,6 +188,7 @@ namespace AspCoreFirstApp.Controllers
 
         // 8. DELETE (POST) : Suppression effective
         [HttpPost, ActionName("Delete")]
+        [Authorize(Roles = "Admin")]
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> DeleteConfirmed(int id)
         {

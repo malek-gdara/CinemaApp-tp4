@@ -3,10 +3,32 @@ using AspCoreFirstApp.Data;
 using AspCoreFirstApp.Repositories;
 using AspCoreFirstApp.Models;
 using AspCoreFirstApp.Services;
+using Microsoft.AspNetCore.Identity;
 
 var builder = WebApplication.CreateBuilder(args);
 
 builder.Services.AddControllersWithViews();
+
+// --- Identity ---
+builder.Services.AddDbContext<AppIdentityDbContext>(options =>
+    options.UseSqlite(builder.Configuration.GetConnectionString("IdentityConnection")));
+
+builder.Services.AddDefaultIdentity<ApplicationUser>(o => o.SignIn.RequireConfirmedAccount = false)
+    .AddRoles<IdentityRole>()
+    .AddEntityFrameworkStores<AppIdentityDbContext>();
+
+builder.Services.Configure<IdentityOptions>(o =>
+{
+    o.Password.RequiredLength = 8;
+    o.Password.RequireDigit = true;
+    o.Password.RequireUppercase = true;
+    o.Password.RequireLowercase = true;
+    o.Password.RequireNonAlphanumeric = false;
+});
+
+builder.Services.AddRazorPages();
+builder.Services.AddScoped<IUserCustomerService, UserCustomerService>();
+// --- fin Identity ---
 
 // Enregistrement du DbContext avec SQLite
 builder.Services.AddDbContext<ApplicationDbContext>(options =>
@@ -47,14 +69,19 @@ if (!app.Environment.IsDevelopment())
 app.UseHttpsRedirection();
 app.UseRouting();
 
+app.UseAuthentication(); // AVANT UseAuthorization
 app.UseAuthorization();
 
 app.MapStaticAssets();
 app.MapControllers();
+app.MapRazorPages();
 
 app.MapControllerRoute(
     name: "default",
     pattern: "{controller=Home}/{action=Index}/{id?}")
     .WithStaticAssets();
+
+// --- Seed Identity (rôles + admin) ---
+await IdentitySeeder.SeedAsync(app.Services);
 
 app.Run();
