@@ -5,28 +5,21 @@ using AspCoreFirstApp.Models;
 using AspCoreFirstApp.Models.ViewModels;
 using AspCoreFirstApp.Services;
 
-
 namespace AspCoreFirstApp.Controllers
 {
     public class MovieController : Controller
     {
         private readonly IMovieService _movieService;
         private readonly IGenreService _genreService;
-        private readonly ICustomerService _customerService;
-        private readonly IRentalService _rentalService;
         private readonly ReviewService _reviewService;
 
         public MovieController(
             IMovieService movieService,
             IGenreService genreService,
-            ICustomerService customerService,
-            IRentalService rentalService,
             ReviewService reviewService)
         {
             _movieService = movieService;
             _genreService = genreService;
-            _customerService = customerService;
-            _rentalService = rentalService;
             _reviewService = reviewService;
         }
 
@@ -58,7 +51,7 @@ namespace AspCoreFirstApp.Controllers
             return View(nameof(Index), movies);
         }
 
-        // 2. DETAILS : Film + Clients + Avis & Moyenne (MongoDB)
+        // 2. DETAILS : Film + Avis & Moyenne (MongoDB)
         [AllowAnonymous]
         public async Task<IActionResult> Details(int? id)
         {
@@ -67,32 +60,14 @@ namespace AspCoreFirstApp.Controllers
             var movie = await _movieService.GetDetailsAsync(id.Value);
             if (movie == null) return NotFound();
 
-            var customers = await _customerService.GetAllAsync();
             var vm = new MovieDetailsViewModel
             {
                 Movie = movie,
                 Reviews = await _reviewService.GetReviewsByMovieIdAsync(movie.Id),
-                AverageRating = await _reviewService.GetAverageRatingAsync(movie.Id),
-                Customers = customers
-                    .Select(c => new SelectListItem { Text = c.Name, Value = c.Id.ToString() })
-                    .ToList()
+                AverageRating = await _reviewService.GetAverageRatingAsync(movie.Id)
             };
 
             return View(vm);
-        }
-
-        // POST: /Movie/Rent (Location sur 2 bases via RentalService)
-        [HttpPost]
-        [Authorize]
-        [ValidateAntiForgeryToken]
-        public async Task<IActionResult> Rent(int movieId, int customerId)
-        {
-            var (success, error) = await _rentalService.RentMovieAsync(movieId, customerId);
-            if (!success)
-            {
-                TempData["Error"] = error;
-            }
-            return RedirectToAction(nameof(Details), new { id = movieId });
         }
 
         // POST: /Movie/AddReview (Ajout d'un avis dans MongoDB)

@@ -14,6 +14,8 @@ namespace AspCoreFirstApp.Models
         public Guid GenreId { get; set; }
         public Genre? Genre { get; set; }
 
+        // Jeton de concurrence : UPDATE ... WHERE Id = @id AND IsAvailable = @valeurLue
+        [ConcurrencyCheck]
         public bool IsAvailable { get; set; } = true;
     }
 }

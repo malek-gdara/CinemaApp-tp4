@@ -1,0 +1,22 @@
+@model AspCoreFirstApp.Models.ViewModels.RentalDetailsVm
+
+@{
+    ViewData["Title"] = "Détails de la location";
+}
+
+<h2>Détails de la location</h2>
+
+<div class="card p-3 mb-3">
+    <dl class="row mb-0">
+        <dt class="col-sm-3">Numéro</dt>
+        <dd class="col-sm-9">@Model.Id</dd>
+
+        <dt class="col-sm-3">Film</dt>
+        <dd class="col-sm-9">@Model.Title</dd>
+
+        <dt class="col-sm-3">Date de location (UTC)</dt>
+        <dd class="col-sm-9">@Model.RentedAt.ToString("dd/MM/yyyy HH:mm")</dd>
+    </dl>
+</div>
+
+<a asp-action="MesLocations" class="btn btn-secondary">Retour</a>

@@ -38,12 +38,16 @@
 
     @if (Model.Movie.IsAvailable)
     {
-        <form asp-action="Rent" method="post" class="d-flex gap-2 align-items-center mb-3">
-            <input type="hidden" name="movieId" value="@Model.Movie.Id" />
-            <label class="fw-bold">Client :</label>
-            <select name="customerId" asp-items="Model.Customers" class="form-select w-auto"></select>
-            <button type="submit" class="btn btn-primary">Louer</button>
-        </form>
+        if (User.Identity?.IsAuthenticated == true)
+        {
+            <form asp-controller="Rental" asp-action="Louer" asp-route-movieId="@Model.Movie.Id" method="post" class="mb-3">
+                <button type="submit" class="btn btn-primary">Louer</button>
+            </form>
+        }
+        else
+        {
+            <p class="text-muted">Connectez-vous pour louer ce film.</p>
+        }
     }
 
     <div>

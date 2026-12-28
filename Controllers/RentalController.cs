@@ -1,35 +1,76 @@
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
-using AspCoreFirstApp.Data;
 using AspCoreFirstApp.Models;
+using AspCoreFirstApp.Services;
 
 namespace AspCoreFirstApp.Controllers
 {
+    [Authorize]
     public class RentalController : Controller
     {
-        private readonly ApplicationDbContext _catalogDb;
-        private readonly RentalDbContext _rentalDb;
+        private readonly IRentalService _rentalService;
+        private readonly IUserCustomerService _userCustomerService;
+        private readonly UserManager<ApplicationUser> _userManager;
 
-        public RentalController(ApplicationDbContext catalogDb, RentalDbContext rentalDb)
+        public RentalController(
+            IRentalService rentalService,
+            IUserCustomerService userCustomerService,
+            UserManager<ApplicationUser> userManager)
         {
-            _catalogDb = catalogDb;
-            _rentalDb = rentalDb;
+            _rentalService = rentalService;
+            _userCustomerService = userCustomerService;
+            _userManager = userManager;
         }
 
-        [HttpPost]
-        public async Task<IActionResult> RentMovie(int movieId, int customerId)
+        // Le client vient TOUJOURS de l'utilisateur connecté, jamais de la requête
+        private async Task<int?> GetCurrentCustomerIdAsync()
         {
-            var movie = await _catalogDb.Movies.FindAsync(movieId);
-            if (movie == null || !movie.IsAvailable) return BadRequest("Film indisponible.");
+            var userId = _userManager.GetUserId(User);
+            if (userId == null) return null;
 
-            // 1. Mise à jour dans CinemaDb
-            movie.IsAvailable = false;
-            await _catalogDb.SaveChangesAsync();
+            var user = await _userManager.FindByIdAsync(userId);
+            if (user == null) return null;
 
-            // 2. Création de la location dans RentalDb
-            _rentalDb.Rentals.Add(new Rental { MovieId = movieId, CustomerId = customerId });
-            await _rentalDb.SaveChangesAsync();
+            // Création paresseuse du Customer si elle a échoué à l'inscription
+            return await _userCustomerService.EnsureCustomerAsync(user);
+        }
 
-            return Ok("Location enregistrée !");
+        [HttpPost("/Rental/Louer/{movieId:int}")]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> Louer(int movieId)
+        {
+            var customerId = await GetCurrentCustomerIdAsync();
+            if (customerId == null) return Challenge();
+
+            var (success, error) = await _rentalService.RentMovieAsync(movieId, customerId.Value);
+            if (!success)
+            {
+                TempData["Error"] = error;
+                return RedirectToAction("Details", "Movie", new { id = movieId });
+            }
+
+            return RedirectToAction(nameof(MesLocations));
+        }
+
+        public async Task<IActionResult> MesLocations()
+        {
+            var customerId = await GetCurrentCustomerIdAsync();
+            if (customerId == null) return Challenge();
+
+            return View(await _rentalService.GetCustomerRentalsAsync(customerId.Value));
+        }
+
+        public async Task<IActionResult> Details(int id)
+        {
+            var customerId = await GetCurrentCustomerIdAsync();
+            if (customerId == null) return Challenge();
+
+            var rental = await _rentalService.GetRentalDetailsAsync(id, customerId.Value);
+            // 404 et non 403 : on ne révèle pas que la location existe
+            if (rental == null) return NotFound();
+
+            return View(rental);
         }
     }
 }

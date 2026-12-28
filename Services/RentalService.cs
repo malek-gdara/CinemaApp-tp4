@@ -30,7 +30,15 @@ namespace AspCoreFirstApp.Services
 
             // Étape 1 : Base Catalogue
             movie.IsAvailable = false;
-            await _movies.SaveChangesAsync();
+            try
+            {
+                await _movies.SaveChangesAsync();
+            }
+            catch (DbUpdateConcurrencyException)
+            {
+                // Un autre client a modifié le film entre la lecture et l'écriture
+                return (false, "Ce film vient d'être loué par un autre client.");
+            }
 
             try
             {
@@ -51,6 +59,34 @@ namespace AspCoreFirstApp.Services
                 await _movies.SaveChangesAsync();
                 return (false, $"Échec de la location (compensation effectuée) : {ex.Message}");
             }
+        }
+
+        public async Task<List<RentalDetailsVm>> GetCustomerRentalsAsync(int customerId)
+        {
+            var rentals = await _rentals.Query().AsNoTracking()
+                .Where(r => r.CustomerId == customerId)
+                .OrderByDescending(r => r.RentedAt)
+                .ToListAsync();
+
+            var ids = rentals.Select(r => r.MovieId).Distinct().ToList();
+            var titles = await _movies.Query()
+                .Where(m => ids.Contains(m.Id))
+                .ToDictionaryAsync(m => m.Id, m => m.Name);
+
+            return rentals
+                .Select(r => new RentalDetailsVm(r.Id, titles.GetValueOrDefault(r.MovieId, "Film supprimé"), r.RentedAt))
+                .ToList();
+        }
+
+        public async Task<RentalDetailsVm?> GetRentalDetailsAsync(int rentalId, int customerId)
+        {
+            // Contrôle de propriété (anti-IDOR) : la location doit appartenir au client
+            var rental = await _rentals.Query().AsNoTracking()
+                .FirstOrDefaultAsync(r => r.Id == rentalId && r.CustomerId == customerId);
+            if (rental == null) return null;
+
+            var movie = await _movies.GetByIdAsync(rental.MovieId);
+            return new RentalDetailsVm(rental.Id, movie?.Name ?? "Film supprimé", rental.RentedAt);
         }
 
         // I.6 : 2 requêtes en tout, pas de N+1

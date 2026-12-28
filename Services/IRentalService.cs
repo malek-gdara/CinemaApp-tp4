@@ -9,4 +9,6 @@ public interface IRentalService
     Task<List<RentalHistoryItemVm>> GetRentalHistoryAsync(int customerId);
     Task<List<Rental>> GetLastRentalsAsync(int customerId, int n);
     Task<double> GetAverageRentalsPerCustomerAsync();
+    Task<List<RentalDetailsVm>> GetCustomerRentalsAsync(int customerId);
+    Task<RentalDetailsVm?> GetRentalDetailsAsync(int rentalId, int customerId);
 }
